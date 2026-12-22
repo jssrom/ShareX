@@ -110,7 +110,8 @@ internal sealed class TextRecognizer : IDisposable
         }
     }
 
-    // Greedy CTC decoding: take the likeliest class at each step, merge repeats, drop blanks.
+    // Greedy CTC decoding: take the likeliest class at each step, merge repeats, drop blanks. The steps run left to right
+    // across the image, so right-to-left text is put back in reading order at the end.
     private (string Text, float Score) Decode(ReadOnlySpan<float> probabilities, int steps, int classes)
     {
         StringBuilder text = new();
@@ -141,7 +142,7 @@ internal sealed class TextRecognizer : IDisposable
             previous = best;
         }
 
-        return (text.ToString(), scoreCount > 0 ? scoreSum / scoreCount : 0);
+        return (RightToLeftText.ToReadingOrder(text.ToString()), scoreCount > 0 ? scoreSum / scoreCount : 0);
     }
 
     // Where to sample a box from: its origin corner and the edges that become the line's x and y axes.

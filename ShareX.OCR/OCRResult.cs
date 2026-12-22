@@ -92,7 +92,8 @@ public sealed class OCRResult
 
     public override string ToString() => GetText();
 
-    // Joins regions that sit side by side into lines, read top to bottom and left to right.
+    // Joins regions that sit side by side into lines, read top to bottom and left to right, or right to left for
+    // right-to-left text.
     private static List<OCRTextLine> GroupLines(IReadOnlyList<OCRTextRegion> regions)
     {
         List<List<OCRTextRegion>> groups = [];
@@ -117,7 +118,9 @@ public sealed class OCRResult
 
     private static OCRTextLine CreateLine(List<OCRTextRegion> group)
     {
-        List<OCRTextRegion> ordered = [.. group.OrderBy(region => region.Bounds.Left)];
+        // A line in a right-to-left script such as Arabic is read from right to left.
+        List<OCRTextRegion> ordered = RightToLeftText.IsRightToLeft(string.Concat(group.Select(region => region.Text))) ?
+            [.. group.OrderByDescending(region => region.Bounds.Right)] : [.. group.OrderBy(region => region.Bounds.Left)];
         string text = string.Join(" ", ordered.Select(region => region.Text));
 
         SKRect bounds = ordered[0].Bounds;
